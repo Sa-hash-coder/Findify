@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full bg-slate-50">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Findify - Lost & Found Hub</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eff4ff',
+                            100: '#dbe6fe',
+                            500: '#6366f1', // Indigo
+                            600: '#4f46e5',
+                            900: '#312e81',
+                        }
+                    }
+                },
+            },
+        }
+    </script>
+</head>
+<body class="h-full font-sans antialiased bg-slate-50 text-slate-900 selection:bg-indigo-500 selection:text-white">
+    <div id="app" class="h-full flex flex-col">
+        <div id="loading-spinner" class="fixed inset-0 z-[100] flex h-full w-full items-center justify-center bg-white/90 backdrop-blur-md hidden">
+            <div class="flex flex-col items-center">
+                <div class="h-16 w-16 animate-spin rounded-full border-4 border-t-4 border-indigo-200 border-t-indigo-600"></div>
+                <p class="mt-4 text-indigo-600 font-bold animate-pulse tracking-wide">Loading Findify...</p>
+            </div>
+        </div>
+
+        <header class="app-header sticky top-0 z-30 bg-white/80 backdrop-blur-lg shadow-sm border-b border-slate-200/60 transition-all duration-300">
+            <nav class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+                <div class="flex h-20 justify-between items-center">
+                    <div class="flex items-center space-x-8">
+                        <div class="flex items-center space-x-2 flex-shrink-0 cursor-pointer group" onclick="window.location.reload()">
+                            <div class="bg-gradient-to-br from-indigo-600 to-violet-600 p-2.5 rounded-xl shadow-lg shadow-indigo-500/20 group-hover:shadow-indigo-500/40 transition-all duration-300 transform group-hover:scale-105">
+                                <i data-lucide="search-check" class="h-6 w-6 text-white"></i>
+                            </div>
+                            <span class="text-2xl font-extrabold bg-clip-text text-transparent bg-gradient-to-r from-indigo-700 to-violet-700 tracking-tight">Findify</span>
+                        </div>
+                        <div class="hidden md:flex space-x-2 bg-slate-100/50 p-1.5 rounded-2xl border border-slate-200/60">
+                            <button id="btn-nav-home" class="header-nav-btn active-nav-btn">Home</button>
+                            
+                            <button id="btn-nav-community" class="header-nav-btn inactive-nav-btn hidden">Community</button>
+                            <button id="btn-nav-my-items" class="header-nav-btn inactive-nav-btn hidden">My Items</button>
+                            <button id="btn-nav-leaderboard" class="header-nav-btn inactive-nav-btn hidden">
+                                <i data-lucide="trophy" class="h-4 w-4 mr-1.5"></i>Leaderboard
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-center space-x-5">
+                        <div id="user-nav-info" class="flex items-center space-x-5 hidden">
+                            <div class="hidden sm:flex sm:flex-col sm:items-end">
+                                <span id="user-email" class="text-sm font-bold text-slate-700"></span>
+                                <div class="flex items-center space-x-2 mt-0.5">
+                                    <span id="user-tier" class="text-[10px] uppercase tracking-wider font-bold bg-gradient-to-r from-violet-500 to-indigo-500 text-white px-2.5 py-0.5 rounded-full shadow-sm"></span>
+                                    <span id="user-credits" class="text-[10px] font-bold bg-amber-50 text-amber-700 px-2.5 py-0.5 rounded-full border border-amber-200"></span>
+                                </div>
+                            </div>
+                            <button id="btn-notifications" type="button" class="relative p-2.5 text-slate-400 hover:text-indigo-600 transition-all rounded-xl hover:bg-indigo-50 hover:shadow-sm border border-transparent hover:border-indigo-100">
+                                <span class="sr-only">View notifications</span>
+                                <i data-lucide="bell" class="h-5 w-5"></i>
+                                <span id="notification-badge" class="absolute top-2 right-2 flex h-2.5 w-2.5 items-center justify-center rounded-full bg-red-500 ring-2 ring-white hidden"></span>
+                            </button>
+                            <button id="btn-logout" type="button" class="header-logout-btn">
+                                <i data-lucide="log-out" class="h-4 w-4 mr-1.5"></i> Logout
+                            </button>
+                        </div>
+
+                        <div id="login-nav-btn-container">
+                             <button id="btn-nav-login" type="button" class="header-login-btn shadow-lg shadow-indigo-500/20 hover:shadow-indigo-500/40 hover:-translate-y-0.5 transition-all">
+                                <i data-lucide="log-in" class="h-4 w-4 mr-2"></i>
+                                Login
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </nav>
+        </header>
+
+        <main class="flex-1 overflow-y-auto custom-main-bg">
+            <div class="mx-auto max-w-7xl py-12 px-4 sm:px-6 lg:px-8">
+                
+                <div id="home-page" class="animate-fade-in">
+                    <div class="relative overflow-hidden rounded-[2.5rem] bg-gradient-to-br from-indigo-900 via-violet-900 to-slate-900 shadow-2xl shadow-indigo-900/20 mb-20 border border-white/10 group">
+                        <div class="absolute top-0 right-0 -translate-y-1/2 translate-x-1/4 w-[500px] h-[500px] bg-indigo-500/30 rounded-full blur-[100px] mix-blend-screen animate-pulse-slow"></div>
+                        <div class="absolute bottom-0 left-0 translate-y-1/2 -translate-x-1/4 w-[500px] h-[500px] bg-fuchsia-500/20 rounded-full blur-[100px] mix-blend-screen animate-pulse-slow" style="animation-delay: 2s;"></div>
+                        
+                        <div class="relative z-10 text-center py-24 px-6 sm:px-12 lg:px-16">
+                            <h1 class="text-5xl font-extrabold tracking-tight text-white sm:text-7xl drop-shadow-xl mb-8 leading-tight">
+                                <span class="block mb-2 text-indigo-100 opacity-90 text-4xl sm:text-6xl">Lost something?</span>
+                                <span class="block text-transparent bg-clip-text bg-gradient-to-r from-white via-indigo-100 to-white animate-shimmer">Let's find it.</span>
+                            </h1>
+                            <p class="mt-6 max-w-2xl mx-auto text-xl text-indigo-100/80 font-medium leading-relaxed">
+                                The vibrant community hub for reuniting people with their belongings. Report, match, and earn rewards.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 gap-8 sm:grid-cols-2 max-w-5xl mx-auto -mt-32 relative z-20 px-4">
+                        <button id="btn-report-lost" class="group relative flex flex-col items-center p-10 bg-white/90 backdrop-blur-xl rounded-[2.5rem] shadow-xl border border-white/60 hover:border-red-200 transition-all duration-300 transform hover:-translate-y-2 hover:shadow-2xl hover:shadow-red-500/10">
+                            <div class="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-red-500 via-orange-500 to-red-500 rounded-t-[2.5rem] opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                            <div class="h-24 w-24 bg-red-50 rounded-3xl flex items-center justify-center mb-6 group-hover:scale-110 group-hover:rotate-6 transition-all duration-300 shadow-inner">
+                                <i data-lucide="frown" class="h-12 w-12 text-red-500"></i>
+                            </div>
+                            <h3 class="text-3xl font-bold text-slate-900 group-hover:text-red-600 transition-colors">I Lost Something</h3>
+                            <p class="text-slate-500 mt-3 text-center leading-relaxed font-medium text-lg">Report a lost item to notify the community and let our smart matching engine do the work.</p>
+                        </button>
+
+                        <button id="btn-report-found" class="group relative flex flex-col items-center p-10 bg-white/90 backdrop-blur-xl rounded-[2.5rem] shadow-xl border border-white/60 hover:border-green-200 transition-all duration-300 transform hover:-translate-y-2 hover:shadow-2xl hover:shadow-green-500/10">
+                            <div class="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-green-500 via-emerald-500 to-green-500 rounded-t-[2.5rem] opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                            <div class="h-24 w-24 bg-green-50 rounded-3xl flex items-center justify-center mb-6 group-hover:scale-110 group-hover:-rotate-6 transition-all duration-300 shadow-inner">
+                                <i data-lucide="smile" class="h-12 w-12 text-green-500"></i>
+                            </div>
+                            <h3 class="text-3xl font-bold text-slate-900 group-hover:text-green-600 transition-colors">I Found Something</h3>
+                            <p class="text-slate-500 mt-3 text-center leading-relaxed font-medium text-lg">Found an item? Be a hero! Report it here to help find its owner and earn karma credits.</p>
+                        </button>
+                    </div>
+                    
+                    <div class="mt-24 grid grid-cols-1 md:grid-cols-3 gap-8 text-center px-6 max-w-6xl mx-auto">
+                        <div class="p-8 bg-white rounded-[2rem] shadow-sm border border-slate-100 hover:border-indigo-100 hover:shadow-md transition-all group">
+                            <div class="mx-auto h-16 w-16 bg-indigo-50 rounded-2xl flex items-center justify-center text-indigo-600 mb-6 group-hover:scale-110 transition-transform"><i data-lucide="scan-search" class="h-8 w-8"></i></div>
+                            <h3 class="text-xl font-bold text-slate-900">Smart Matching</h3>
+                            <p class="mt-3 text-slate-500 leading-relaxed">Our algorithm automatically pairs lost reports with found items in real-time.</p>
+                        </div>
+                        <div class="p-8 bg-white rounded-[2rem] shadow-sm border border-slate-100 hover:border-purple-100 hover:shadow-md transition-all group">
+                            <div class="mx-auto h-16 w-16 bg-purple-50 rounded-2xl flex items-center justify-center text-purple-600 mb-6 group-hover:scale-110 transition-transform"><i data-lucide="bell" class="h-8 w-8"></i></div>
+                            <h3 class="text-xl font-bold text-slate-900">Instant Alerts</h3>
+                            <p class="mt-3 text-slate-500 leading-relaxed">Get notified immediately via the app dashboard when a potential match is found.</p>
+                        </div>
+                        <div class="p-8 bg-white rounded-[2rem] shadow-sm border border-slate-100 hover:border-amber-100 hover:shadow-md transition-all group">
+                            <div class="mx-auto h-16 w-16 bg-amber-50 rounded-2xl flex items-center justify-center text-amber-600 mb-6 group-hover:scale-110 transition-transform"><i data-lucide="award" class="h-8 w-8"></i></div>
+                            <h3 class="text-xl font-bold text-slate-900">Earn Credits</h3>
+                            <p class="mt-3 text-slate-500 leading-relaxed">Climb the global leaderboard and earn special badges by helping others.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="community-page" class="hidden animate-fade-in">
+                    <div class="flex items-center justify-between mb-10">
+                        <div>
+                            <h2 class="text-4xl font-extrabold text-slate-900 tracking-tight">Community Feed</h2>
+                            <p class="text-slate-500 mt-1">Real-time updates from your neighborhood</p>
+                        </div>
+                        <span class="hidden sm:inline-flex items-center px-4 py-1.5 bg-white border border-slate-200 rounded-full text-xs font-bold text-slate-600 shadow-sm">
+                            <span class="relative flex h-2.5 w-2.5 mr-2.5">
+                              <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
+                              <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-green-500"></span>
+                            </span>
+                            Live Updates
+                        </span>
+                    </div>
+
+                    <div class="mb-10 p-2 bg-white rounded-2xl shadow-lg shadow-slate-200/40 border border-slate-100">
+                        <div class="flex flex-col md:flex-row md:items-center gap-4 p-2">
+                            <div class="relative flex-1">
+                                <div class="search-icon-wrapper"><i data-lucide="search" class="h-5 w-5 text-slate-400"></i></div>
+                                <input type="text" id="community-search-input" placeholder="Search by name, location, or category..." class="search-input-field bg-slate-50 focus:bg-white">
+                            </div>
+                            <fieldset id="community-filter-form" class="flex-shrink-0 bg-slate-100/80 rounded-xl p-1.5">
+                                <div class="flex items-center space-x-1">
+                                    <label class="cursor-pointer">
+                                        <input type="radio" name="item-filter" value="all" class="peer sr-only" checked>
+                                        <span class="block px-5 py-2.5 rounded-lg text-sm font-bold text-slate-500 transition-all peer-checked:bg-white peer-checked:text-indigo-600 peer-checked:shadow-sm hover:text-slate-700">All</span>
+                                    </label>
+                                    <label class="cursor-pointer">
+                                        <input type="radio" name="item-filter" value="lost" class="peer sr-only">
+                                        <span class="block px-5 py-2.5 rounded-lg text-sm font-bold text-slate-500 transition-all peer-checked:bg-white peer-checked:text-red-600 peer-checked:shadow-sm hover:text-slate-700">Lost</span>
+                                    </label>
+                                    <label class="cursor-pointer">
+                                        <input type="radio" name="item-filter" value="found" class="peer sr-only">
+                                        <span class="block px-5 py-2.5 rounded-lg text-sm font-bold text-slate-500 transition-all peer-checked:bg-white peer-checked:text-green-600 peer-checked:shadow-sm hover:text-slate-700">Found</span>
+                                    </label>
+                                </div>
+                            </fieldset>
+                        </div>
+                    </div>
+                    
+                    <div id="community-grid" class="grid grid-cols-1 gap-8 lg:grid-cols-2">
+                        <div id="lost-feed-column" class="bg-red-50/40 rounded-[2rem] p-8 border border-red-100/60">
+                            <div class="flex items-center space-x-3 mb-6 pl-1">
+                                <div class="p-2.5 bg-white rounded-xl shadow-sm border border-red-100 text-red-500"><i data-lucide="frown" class="h-6 w-6"></i></div>
+                                <h3 class="text-2xl font-bold text-slate-900">Recently Lost</h3>
+                            </div>
+                            <div id="lost-items-feed" class="feed-scrollbar space-y-4 h-[650px] overflow-y-auto pr-2">
+                                <p class="pt-24 text-center text-slate-400 font-medium italic">Loading...</p>
+                            </div>
+                        </div>
+                        <div id="found-feed-column" class="bg-green-50/40 rounded-[2rem] p-8 border border-green-100/60">
+                            <div class="flex items-center space-x-3 mb-6 pl-1">
+                                <div class="p-2.5 bg-white rounded-xl shadow-sm border border-green-100 text-green-500"><i data-lucide="smile" class="h-6 w-6"></i></div>
+                                <h3 class="text-2xl font-bold text-slate-900">Recently Found</h3>
+                            </div>
+                            <div id="found-items-feed" class="feed-scrollbar space-y-4 h-[650px] overflow-y-auto pr-2">
+                                <p class="pt-24 text-center text-slate-400 font-medium italic">Loading...</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="my-items-page" class="hidden animate-fade-in">
+                    <h2 class="text-3xl font-extrabold text-slate-900 mb-10">My Dashboard</h2>
+                    <div class="grid grid-cols-1 gap-8 lg:grid-cols-2">
+                        <div class="bg-white rounded-[2rem] p-8 shadow-lg shadow-slate-200/50 border border-slate-100">
+                            <h3 class="text-xl font-bold text-slate-900 mb-6 pb-4 border-b border-slate-100 flex items-center"><i data-lucide="file-question" class="w-6 h-6 mr-3 text-indigo-400"></i> My Lost Reports</h3>
+                            <div id="my-lost-items-feed" class="feed-scrollbar space-y-4 h-[500px] overflow-y-auto pr-2"><p class="pt-20 text-center text-slate-400">No items reported.</p></div>
+                        </div>
+                        <div class="bg-white rounded-[2rem] p-8 shadow-lg shadow-slate-200/50 border border-slate-100">
+                            <h3 class="text-xl font-bold text-slate-900 mb-6 pb-4 border-b border-slate-100 flex items-center"><i data-lucide="file-check" class="w-6 h-6 mr-3 text-green-500"></i> My Found Reports</h3>
+                            <div id="my-found-items-feed" class="feed-scrollbar space-y-4 h-[500px] overflow-y-auto pr-2"><p class="pt-20 text-center text-slate-400">No items reported.</p></div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div id="leaderboard-page" class="hidden animate-fade-in">
+                    <div class="text-center mb-16">
+                        <span class="text-indigo-600 font-bold uppercase tracking-widest text-xs bg-indigo-50 px-3 py-1 rounded-full border border-indigo-100">Hall of Fame</span>
+                        <h2 class="text-4xl font-extrabold text-slate-900 mt-4">Top Contributors 🏆</h2>
+                    </div>
+                    <div id="leaderboard-podium" class="flex flex-wrap justify-center items-end gap-6 mb-16 min-h-[300px]">
+                        <p class="text-slate-400 italic">Loading rankings...</p>
+                    </div>
+                    <div class="bg-white rounded-3xl shadow-xl shadow-slate-200/50 overflow-hidden border border-slate-100 max-w-5xl mx-auto">
+                        <table class="min-w-full divide-y divide-slate-100">
+                            <thead class="bg-slate-50/80 backdrop-blur-sm">
+                                <tr>
+                                    <th class="px-8 py-5 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Rank</th>
+                                    <th class="px-8 py-5 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">User</th>
+                                    <th class="px-8 py-5 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Title</th>
+                                    <th class="px-8 py-5 text-right text-xs font-bold text-slate-500 uppercase tracking-wider">Credits</th>
+                                </tr>
+                            </thead>
+                            <tbody id="leaderboard-list" class="bg-white divide-y divide-slate-50"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <div id="auth-screen" class="modal fixed inset-0 z-50 overflow-y-auto hidden">
+        <div class="flex min-h-screen items-center justify-center px-4 pt-4 pb-20 text-center sm:block sm:p-0">
+            <div id="auth-modal-overlay" class="fixed inset-0 bg-slate-900/60 backdrop-blur-md transition-opacity"></div>
+            <div class="modal-content-auth my-8 inline-block w-full max-w-4xl transform overflow-hidden rounded-[2rem] bg-white text-left align-middle shadow-2xl transition-all">
+                <div class="flex flex-col md:flex-row h-[650px]">
+                    <div class="md:w-1/2 bg-gradient-to-br from-indigo-700 via-purple-700 to-indigo-800 p-12 flex flex-col justify-center text-white relative overflow-hidden">
+                        <div class="absolute top-0 left-0 w-full h-full bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-10"></div>
+                        <div class="relative z-10">
+                            <div class="flex items-center space-x-3 mb-10">
+                                <div class="p-2.5 bg-white/10 rounded-xl backdrop-blur-sm border border-white/10"><i data-lucide="search-check" class="h-8 w-8"></i></div>
+                                <span class="text-3xl font-bold tracking-tight">Findify</span>
+                            </div>
+                            <h2 class="text-5xl font-extrabold mb-6 leading-tight">Welcome<br>Back.</h2>
+                            <p class="text-indigo-100 text-lg leading-relaxed font-medium opacity-90">Join our vibrant community helping neighbors reunite with their belongings.</p>
+                        </div>
+                    </div>
+                    <div class="md:w-1/2 p-12 bg-white flex flex-col justify-center relative">
+                        <button id="auth-modal-close" class="absolute top-8 right-8 text-slate-400 hover:text-slate-600 transition-colors p-1 hover:bg-slate-100 rounded-full"><i data-lucide="x" class="h-6 w-6"></i></button>
+                        
+                        <div id="login-page" class="w-full animate-fade-in">
+                            <h2 class="text-3xl font-bold text-slate-900 mb-2">Sign In</h2>
+                            <p class="text-sm text-slate-500 mb-10 font-medium">New here? <a href="#" id="btn-show-signup" class="text-indigo-600 font-bold hover:text-indigo-700 transition-colors">Create an account</a></p>
+                            <form id="login-form" class="space-y-6">
+                                <div><label class="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1.5 ml-1">Email Address</label><input id="login-email" type="email" required class="w-full rounded-xl border-slate-200 bg-slate-50 px-4 py-3.5 text-sm focus:border-indigo-500 focus:bg-white focus:ring-indigo-500 transition-all outline-none font-semibold text-slate-700 placeholder:text-slate-400"></div>
+                                <div><label class="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1.5 ml-1">Password</label><input id="login-password" type="password" required class="w-full rounded-xl border-slate-200 bg-slate-50 px-4 py-3.5 text-sm focus:border-indigo-500 focus:bg-white focus:ring-indigo-500 transition-all outline-none font-semibold text-slate-700 placeholder:text-slate-400"></div>
+                                <div id="login-error" class="hidden text-red-600 text-sm bg-red-50 p-3 rounded-lg border border-red-100 font-medium"></div>
+                                <button type="submit" id="btn-login" class="w-full py-4 px-4 border border-transparent rounded-xl shadow-lg shadow-indigo-500/20 text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-all transform hover:-translate-y-0.5">Sign In</button>
+                            </form>
+                        </div>
+
+                        <div id="signup-page" class="hidden w-full animate-fade-in">
+                            <h2 class="text-3xl font-bold text-slate-900 mb-2">Register</h2>
+                            <p class="text-sm text-slate-500 mb-8 font-medium">Already have an account? <a href="#" id="btn-show-login" class="text-indigo-600 font-bold hover:text-indigo-700 transition-colors">Sign In</a></p>
+                            <form id="signup-form" class="space-y-5">
+                                <div><label class="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1.5 ml-1">Email Address</label><input id="signup-email" type="email" required class="w-full rounded-xl border-slate-200 bg-slate-50 px-4 py-3.5 text-sm focus:border-indigo-500 focus:bg-white focus:ring-indigo-500 transition-all outline-none font-semibold text-slate-700"></div>
+                                <div><label class="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1.5 ml-1">Password</label><input id="signup-password" type="password" required class="w-full rounded-xl border-slate-200 bg-slate-50 px-4 py-3.5 text-sm focus:border-indigo-500 focus:bg-white focus:ring-indigo-500 transition-all outline-none font-semibold text-slate-700"></div>
+                                <div><label class="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1.5 ml-1">Confirm Password</label><input id="signup-password-confirm" type="password" required class="w-full rounded-xl border-slate-200 bg-slate-50 px-4 py-3.5 text-sm focus:border-indigo-500 focus:bg-white focus:ring-indigo-500 transition-all outline-none font-semibold text-slate-700"></div>
+                                <div id="signup-error" class="hidden text-red-600 text-sm bg-red-50 p-3 rounded-lg border border-red-100 font-medium"></div>
+                                <button type="submit" id="btn-signup" class="w-full py-4 px-4 border border-transparent rounded-xl shadow-lg shadow-indigo-500/20 text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-all transform hover:-translate-y-0.5">Create Account</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="item-modal" class="modal fixed inset-0 z-50 overflow-y-auto hidden">
+        <div class="flex min-h-screen items-center justify-center px-4 pt-4 pb-20 text-center sm:block sm:p-0">
+            <div class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm transition-opacity" id="item-modal-overlay"></div>
+            <div class="modal-content inline-block w-full transform overflow-hidden rounded-2xl bg-white text-left align-bottom shadow-2xl transition-all sm:my-8 sm:max-w-lg sm:align-middle p-8">
+                <form id="item-form" enctype="multipart/form-data">
+                    <div class="flex items-center justify-center mb-6">
+                        <div id="item-modal-icon-container" class="h-20 w-20 rounded-2xl flex items-center justify-center shadow-inner"></div>
+                    </div>
+                    <h3 class="text-2xl font-bold text-slate-900 text-center mb-2" id="item-modal-title">Report Item</h3>
+                    <p class="text-center text-slate-500 text-sm mb-8 font-medium">Fill in the details below to alert the community.</p>
+                    
+                    <div class="space-y-5">
+                        <input type="hidden" id="item-type" name="type">
+                        <div><label class="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1.5 ml-1">What is it?</label><input type="text" id="item-name" name="name" required class="block w-full rounded-xl border-slate-200 bg-slate-50 p-3 text-sm focus:border-indigo-500 focus:bg-white focus:ring-indigo-500 transition-all font-medium"></div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1.5 ml-1">Category</label>
+                            <select id="item-category" name="category" required class="block w-full rounded-xl border-slate-200 bg-slate-50 p-3 text-sm focus:border-indigo-500 focus:bg-white focus:ring-indigo-500 transition-all font-medium">
+                                <option value="">Select a category...</option>
+                                <option value="electronics">Electronics</option>
+                                <option value="keys">Keys</option>
+                                <option value="wallet">Wallet/Purse</option>
+                                <option value="bag">Bag/Backpack</option>
+                                <option value="clothing">Clothing</option>
+                                <option value="pet">Pet</option>
+                                <option value="other">Other</option>
+                            </select>
+                        </div>
+                        <div><label class="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1.5 ml-1">Location</label><input type="text" id="item-location" name="location" required class="block w-full rounded-xl border-slate-200 bg-slate-50 p-3 text-sm focus:border-indigo-500 focus:bg-white focus:ring-indigo-500 transition-all font-medium" placeholder="e.g. Central Park, near fountain"></div>
+                        
+                        <div><label class="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1.5 ml-1">Contact Details</label><input type="text" id="item-contact" name="contact" required class="block w-full rounded-xl border-slate-200 bg-slate-50 p-3 text-sm focus:border-indigo-500 focus:bg-white focus:ring-indigo-500 transition-all font-medium" placeholder="Phone number or Email"></div>
+                        
+                        <div><label class="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1.5 ml-1">Photo (Optional)</label><input type="file" id="item-imageFile" name="imageFile" class="block w-full text-sm text-slate-500 file:mr-4 file:py-2.5 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-bold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 transition-colors"></div>
+                    </div>
+                    <div class="mt-8 flex justify-end space-x-3">
+                        <button type="button" id="item-modal-cancel" class="bg-white py-2.5 px-6 border border-slate-200 rounded-xl text-sm font-bold text-slate-700 hover:bg-slate-50 transition-colors">Cancel</button>
+                        <button type="submit" id="item-modal-submit" class="inline-flex justify-center py-2.5 px-6 border border-transparent rounded-xl shadow-md text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-all">Submit Report</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div id="notifications-modal" class="modal fixed inset-0 z-50 overflow-y-auto hidden">
+         <div class="flex min-h-screen items-center justify-center px-4 pt-4 pb-20 text-center sm:block sm:p-0">
+            <div class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm transition-opacity" id="notifications-overlay"></div>
+            <div class="modal-content inline-block w-full transform overflow-hidden rounded-2xl bg-white text-left align-bottom shadow-2xl transition-all sm:my-8 sm:max-w-md sm:align-middle">
+                <div class="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4 border-b border-slate-100">
+                    <div class="flex justify-between items-center mb-2">
+                        <h3 class="text-lg font-bold text-slate-900">Notifications</h3>
+                        <button id="notifications-clear" class="text-xs font-bold text-indigo-600 hover:text-indigo-800 uppercase tracking-wide">Clear All</button>
+                    </div>
+                </div>
+                <div class="bg-slate-50 p-4">
+                    <div id="notifications-list" class="max-h-80 overflow-y-auto space-y-3 pr-2"></div>
+                </div>
+                <div class="bg-white p-4 flex justify-end border-t border-slate-100">
+                    <button id="notifications-close" class="rounded-xl bg-slate-100 px-5 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-200 transition-colors">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="image-modal" class="modal fixed inset-0 z-[60] overflow-y-auto hidden bg-black/95 backdrop-blur-lg flex items-center justify-center p-4 transition-all duration-300">
+        <button id="image-modal-close" class="absolute top-6 right-6 text-white/70 hover:text-white transition-colors z-50 p-2 bg-white/10 rounded-full backdrop-blur-sm">
+            <i data-lucide="x" class="h-8 w-8"></i>
+        </button>
+        <div class="relative w-full h-full flex items-center justify-center pointer-events-none">
+             <img id="image-modal-img" src="" alt="Zoomed Image" class="max-w-full max-h-[90vh] rounded-xl shadow-2xl object-contain scale-95 opacity-0 transition-all duration-300 pointer-events-auto ring-1 ring-white/10">
+        </div>
+    </div>
+    
+    <div id="detail-modal" class="modal fixed inset-0 z-50 overflow-y-auto hidden">
+        <div class="flex min-h-screen items-center justify-center px-4 pt-4 pb-20 text-center sm:block sm:p-0">
+            <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-md transition-opacity"></div>
+            <div class="modal-content inline-block w-full max-w-2xl transform overflow-hidden rounded-[2rem] bg-white text-left align-middle shadow-2xl transition-all sm:my-8 relative">
+                <button id="detail-modal-close" class="absolute top-6 right-6 z-10 p-2 bg-white/50 backdrop-blur-sm hover:bg-white rounded-full text-slate-500 hover:text-slate-800 transition-all">
+                    <i data-lucide="x" class="h-6 w-6"></i>
+                </button>
+                
+                <div class="flex flex-col md:flex-row">
+                    <div class="md:w-5/12 h-64 md:h-auto bg-slate-100 relative">
+                        <img id="detail-img" src="" class="w-full h-full object-cover">
+                    </div>
+                    
+                    <div class="md:w-7/12 p-8 md:p-10 flex flex-col">
+                        <div class="mb-6">
+                            <span id="detail-status-badge" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider mb-3"></span>
+                            <h2 id="detail-title" class="text-3xl font-extrabold text-slate-900 leading-tight"></h2>
+                            <p id="detail-category" class="text-slate-500 font-medium mt-1 capitalize"></p>
+                        </div>
+                        
+                        <div class="space-y-6 flex-1">
+                            <div class="flex items-start">
+                                <div class="p-2 bg-slate-50 rounded-lg text-slate-400 mr-4 mt-0.5"><i data-lucide="map-pin" class="h-5 w-5"></i></div>
+                                <div>
+                                    <p class="text-xs font-bold text-slate-400 uppercase tracking-wide">Location</p>
+                                    <p id="detail-location" class="text-slate-700 font-semibold"></p>
+                                </div>
+                            </div>
+                            
+                            <div class="flex items-start">
+                                <div class="p-2 bg-slate-50 rounded-lg text-slate-400 mr-4 mt-0.5"><i data-lucide="clock" class="h-5 w-5"></i></div>
+                                <div>
+                                    <p class="text-xs font-bold text-slate-400 uppercase tracking-wide">Date Reported</p>
+                                    <p id="detail-date" class="text-slate-700 font-semibold"></p>
+                                </div>
+                            </div>
+
+                            <div class="flex items-start bg-indigo-50 p-4 rounded-xl border border-indigo-100">
+                                <div class="p-2 bg-white rounded-lg text-indigo-500 mr-4 mt-0.5 shadow-sm"><i data-lucide="phone" class="h-5 w-5"></i></div>
+                                <div>
+                                    <p class="text-xs font-bold text-indigo-400 uppercase tracking-wide">Contact Details</p>
+                                    <p id="detail-contact" class="text-indigo-900 font-bold text-lg"></p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        lucide.createIcons(); 
+    </script>
+    <script type="module" src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
